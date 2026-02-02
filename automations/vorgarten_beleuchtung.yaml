@@ -1,0 +1,74 @@
+# Vorgartenbeleuchtung - Frigate Integration
+# Verwendet "All Occupancy" statt "Motion" für stabilere Erkennung
+#
+# Motion vs Occupancy:
+# - motion: Reagiert auf jede Pixeländerung (anfällig für Schatten, Blätter, Regen)
+# - all_occupancy: Reagiert nur wenn ein Objekt erkannt wird (Person, Auto, Tier)
+# - person_occupancy: Reagiert nur auf Personen (noch spezifischer)
+
+alias: "Vorgarten Beleuchtung - Frigate Occupancy"
+description: "Schaltet Vorgartenbeleuchtung ein bei Objekterkennung (nicht nur Bewegung)"
+
+trigger:
+  # Primärer Trigger: All Occupancy (statt Motion)
+  - platform: state
+    entity_id: binary_sensor.vorgarten_kamera_all_occupancy
+    to: "on"
+    id: occupancy_detected
+
+  # Optional: Spezifischer Person-Trigger für höhere Priorität
+  - platform: state
+    entity_id: binary_sensor.vorgarten_kamera_person_occupancy
+    to: "on"
+    id: person_detected
+
+condition:
+  # Nur bei Dunkelheit aktivieren
+  - condition: sun
+    after: sunset
+    after_offset: "-00:30:00"
+  - condition: sun
+    before: sunrise
+    before_offset: "00:30:00"
+
+action:
+  - choose:
+      # Person erkannt - längere Leuchtdauer
+      - conditions:
+          - condition: trigger
+            id: person_detected
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id: light.vorgarten_beleuchtung
+            data:
+              brightness_pct: 100
+          - delay:
+              minutes: 5
+          - condition: state
+            entity_id: binary_sensor.vorgarten_kamera_person_occupancy
+            state: "off"
+          - service: light.turn_off
+            target:
+              entity_id: light.vorgarten_beleuchtung
+
+      # Allgemeine Occupancy (Auto, Tier, etc.) - kürzere Leuchtdauer
+      - conditions:
+          - condition: trigger
+            id: occupancy_detected
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id: light.vorgarten_beleuchtung
+            data:
+              brightness_pct: 75
+          - delay:
+              minutes: 2
+          - condition: state
+            entity_id: binary_sensor.vorgarten_kamera_all_occupancy
+            state: "off"
+          - service: light.turn_off
+            target:
+              entity_id: light.vorgarten_beleuchtung
+
+mode: restart
