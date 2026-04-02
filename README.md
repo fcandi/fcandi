@@ -1,4 +1,4 @@
-Currently creating a Mastodon fork for vanlifers/campers
+Currently coding this and that, mostly small plugins and stuff. 😄
 
 <!---
 fcandi/fcandi is a ✨ special ✨ repository because its `README.md` (this file) appears on your GitHub profile.
